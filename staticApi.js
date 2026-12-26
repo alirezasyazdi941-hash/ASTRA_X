@@ -4,8 +4,8 @@
  * Open-Meteo, NASA POWER and NASA EONET all allow cross-origin browser requests.
  * Public API of this file: apiFetch(path, init) -> Response, same JSON envelope as the old server.
  */
-import { openMeteoForecastUrl, metNoUrl, metNoToOpenMeteo, trimToNow } from './providers.js?v=23';
-import { KHUZESTAN_REGIONS } from './regions.js?v=23';
+import { openMeteoForecastUrl, metNoUrl, metNoToOpenMeteo, trimToNow } from './providers.js?v=24';
+import { KHUZESTAN_REGIONS } from './regions.js?v=24';
 const REQUEST_TIMEOUT_MS = 10_000;
 const memCache = new Map();
 function parseCoordinate(value, min, max, fallback) {

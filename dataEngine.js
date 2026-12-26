@@ -1,4 +1,4 @@
-import { apiFetch } from './staticApi.js?v=23';
+import { apiFetch } from './staticApi.js?v=24';
 const CLIENT_CACHE_PREFIX = 'astra_x_cache_v1:';
 const MISSING_SENTINEL = -999;
 export function sanitizeNumber(value) {

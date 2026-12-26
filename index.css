@@ -1203,3 +1203,8 @@ body:not(.with-3d) [data-toggle-collapse] { display: none; }
   .astra-topbar { padding: 6px 10px; }
 }
 .astra-select { max-width: 100%; min-width: 0; }
+
+/* v24: the root element must scroll too; overflow:hidden on <html> blocked all scrolling on phones. */
+html { overflow: auto; height: auto; overscroll-behavior: auto; }
+html:has(body.with-3d) { overflow: hidden; height: 100%; }
+body:not(.with-3d) { overflow: visible; overscroll-behavior: auto; }

@@ -1,6 +1,6 @@
 // Offline app shell. Own files only; weather APIs are handled (and cached) by the app itself.
-const CACHE = 'astra-x-v23';
-const V = '?v=23';
+const CACHE = 'astra-x-v24';
+const V = '?v=24';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './Vazirmatn.woff2', './cropKnowledgeBase.json',
   ...['index.css', 'index.js', 'MissionControlHUD.js', 'MapEngine.js', 'Charts.js', 'translations.js', 'regions.js', 'dataEngine.js',
     'staticApi.js', 'providers.js', 'forecastEngine.js', 'scientificEngine.js', 'fao56Engine.js', 'farmProfiles.js', 'cropKnowledge.js',

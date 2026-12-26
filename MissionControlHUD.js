@@ -1,15 +1,15 @@
-import { apiFetch } from './staticApi.js?v=23';
-import { KHUZESTAN_REGIONS } from './regions.js?v=23';
-import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=23';
-import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=23';
-import { runAllAstraVerificationTests, } from './testSuite.js?v=23';
-import { runAllAgriValidationTests } from './agriTestSuite.js?v=23';
-import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=23';
-import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=23';
-import { KhuzestanMapEngine } from './MapEngine.js?v=23';
-import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=23';
-import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=23';
-import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=23';
+import { apiFetch } from './staticApi.js?v=24';
+import { KHUZESTAN_REGIONS } from './regions.js?v=24';
+import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=24';
+import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=24';
+import { runAllAstraVerificationTests, } from './testSuite.js?v=24';
+import { runAllAgriValidationTests } from './agriTestSuite.js?v=24';
+import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=24';
+import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=24';
+import { KhuzestanMapEngine } from './MapEngine.js?v=24';
+import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=24';
+import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=24';
+import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=24';
 const MODULE_ORDER = [
     'overview',
     'weather',

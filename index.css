@@ -1204,7 +1204,33 @@ body:not(.with-3d) [data-toggle-collapse] { display: none; }
 }
 .astra-select { max-width: 100%; min-width: 0; }
 
-/* v24: the root element must scroll too; overflow:hidden on <html> blocked all scrolling on phones. */
-html { overflow: auto; height: auto; overscroll-behavior: auto; }
-html:has(body.with-3d) { overflow: hidden; height: 100%; }
-body:not(.with-3d) { overflow: visible; overscroll-behavior: auto; }
+/* 6-month outlook */
+.outlook-scroll { overflow-x: auto; margin: 8px 0; }
+@media (max-width: 700px) { .outlook-scroll::after { content: "\2194"; display: block; text-align: center; opacity: .5; position: sticky; inset-inline-start: 0; } }
+.outlook-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.outlook-table th, .outlook-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
+.money-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.money-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.money-result { margin-top: 10px; line-height: 2; }
+
+/* Farmer mode */
+.farm-page { position: relative; z-index: 5; max-width: 640px; margin: 0 auto; padding: 12px 16px 40px; pointer-events: auto; font-size: 16px; line-height: 1.9; }
+.farm-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.farm-top h1 { font-size: 22px; }
+.farm-expert { font: inherit; font-size: 13px; color: inherit; background: transparent; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 4px 12px; cursor: pointer; }
+.farm-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 14px; }
+.farm-field { display: flex; flex-direction: column; font-size: 13px; }
+.farm-field select { font: inherit; font-size: 16px; min-height: 46px; border-radius: 12px; padding: 0 10px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; width: 100%; }
+.farm-field:last-child { grid-column: 1 / -1; }
+.farm-card { background: #0f172a; border: 2px solid #334155; border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; color: #f8fafc; }
+.farm-card h2 { font-size: 20px; margin: 0 0 4px; }
+.farm-card p { margin: 6px 0; }
+.farm-card.green { border-color: #22c55e; background: #052e16; }
+.farm-card.yellow { border-color: #eab308; background: #2a2105; }
+.farm-card.red { border-color: #ef4444; background: #350a0a; }
+.farm-card summary { cursor: pointer; }
+.farm-small { font-size: 13px; opacity: .8; }
+.farm-warn { color: #fde047; }
+/* The root element must scroll too, or long pages stay stuck at the top. */
+html:not(:has(body.with-3d)) { overflow: auto; height: auto; }
+html:not(:has(body.with-3d)) body { overflow: visible; overscroll-behavior: auto; height: auto; min-height: 100%; }

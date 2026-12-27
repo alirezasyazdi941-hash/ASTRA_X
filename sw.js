@@ -1,10 +1,10 @@
 // Offline app shell. Own files only; weather APIs are handled (and cached) by the app itself.
-const CACHE = 'astra-x-v24';
-const V = '?v=24';
+const CACHE = 'astra-x-v25';
+const V = '?v=25';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './Vazirmatn.woff2', './cropKnowledgeBase.json',
   ...['index.css', 'index.js', 'MissionControlHUD.js', 'MapEngine.js', 'Charts.js', 'translations.js', 'regions.js', 'dataEngine.js',
     'staticApi.js', 'providers.js', 'forecastEngine.js', 'scientificEngine.js', 'fao56Engine.js', 'farmProfiles.js', 'cropKnowledge.js',
-    'agriAgent.js', 'agriEngines.js', 'agriUI.js', 'agriDataSources.js', 'reportGenerator.js', 'testSuite.js', 'agriTestSuite.js'].map((f) => `./${f}${V}`)];
+    'agriAgent.js', 'agriEngines.js', 'agriUI.js', 'outlook.js', 'farmer.js', 'agriDataSources.js', 'reportGenerator.js', 'testSuite.js', 'agriTestSuite.js'].map((f) => `./${f}${V}`)];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(SHELL.map((u) => c.add(u)))).then(() => self.skipWaiting()));

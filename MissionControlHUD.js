@@ -1,15 +1,17 @@
-import { apiFetch } from './staticApi.js?v=24';
-import { KHUZESTAN_REGIONS } from './regions.js?v=24';
-import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=24';
-import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=24';
-import { runAllAstraVerificationTests, } from './testSuite.js?v=24';
-import { runAllAgriValidationTests } from './agriTestSuite.js?v=24';
-import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=24';
-import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=24';
-import { KhuzestanMapEngine } from './MapEngine.js?v=24';
-import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=24';
-import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=24';
-import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=24';
+import { renderFarmer, bindFarmer } from './farmer.js?v=25';
+import { renderOutlook, bindOutlook } from './outlook.js?v=25';
+import { apiFetch } from './staticApi.js?v=25';
+import { KHUZESTAN_REGIONS } from './regions.js?v=25';
+import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=25';
+import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=25';
+import { runAllAstraVerificationTests, } from './testSuite.js?v=25';
+import { runAllAgriValidationTests } from './agriTestSuite.js?v=25';
+import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=25';
+import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=25';
+import { KhuzestanMapEngine } from './MapEngine.js?v=25';
+import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=25';
+import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=25';
+import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=25';
 const MODULE_ORDER = [
     'overview',
     'weather',
@@ -39,7 +41,7 @@ function formatTimeShort(iso) {
 export class MissionControlHUD {
     constructor(root, initialState, callbacks) {
         this.language = 'fa';
-        this.workspaceMode = 'agri';
+        this.workspaceMode = 'farmer';
         this.activeModule = 'agri_overview';
         this.forecastSubTab = 'short';
         this.hudCollapsed = false;
@@ -125,6 +127,13 @@ export class MissionControlHUD {
     `;
     }
     renderModuleContent() {
+        if (this.activeModule === 'agri_outlook') {
+            return renderOutlook(this.state.region, this.language, () => {
+                // Do not redraw while the user is typing in the margin calculator.
+                if (this.activeModule === 'agri_outlook' && !document.activeElement?.matches?.('[data-money]'))
+                    this.render();
+            });
+        }
         if (this.activeModule.startsWith('agri_')) {
             return renderAgriModuleContent({
                 moduleId: this.activeModule,
@@ -630,6 +639,18 @@ export class MissionControlHUD {
         }
     }
     render() {
+        if (this.workspaceMode === 'farmer') {
+            const again = () => { if (this.workspaceMode === 'farmer')
+                this.render(); };
+            this.root.innerHTML = renderFarmer(this.state.region, KHUZESTAN_REGIONS, again);
+            this.bindEvents();
+            bindFarmer(this.root, again, () => {
+                this.workspaceMode = 'agri';
+                this.activeModule = 'agri_overview';
+                this.render();
+            });
+            return;
+        }
         const t = TRANSLATIONS[this.language];
         const isFa = this.language === 'fa';
         const dir = isFa ? 'rtl' : 'ltr';
@@ -663,6 +684,7 @@ export class MissionControlHUD {
 
           <div class="topbar-controls">
             <div class="mode-switcher" role="group" aria-label="ASTRA-X Workspace Mode">
+              <button class="mode-btn" data-set-mode="farmer">${isFa ? 'حالت کشاورز' : 'Farmer'}</button>
               <button class="mode-btn ${isAgriMode ? 'active' : ''}" data-set-mode="agri">${isFa ? 'هوش کشاورزی' : 'Agriculture'}</button>
               <button class="mode-btn ${!isAgriMode ? 'active' : ''}" data-set-mode="earth">${isFa ? 'رصدخانه زمین' : 'Earth Monitor'}</button>
             </div>
@@ -720,6 +742,7 @@ export class MissionControlHUD {
                 node.textContent = '\u200E' + node.textContent.trim();
         });
         this.bindEvents();
+        bindOutlook(this.root, this.language);
     }
     bindEvents() {
         this.root
@@ -784,7 +807,7 @@ export class MissionControlHUD {
         this.root.querySelectorAll('[data-set-mode]').forEach((btn) => btn.addEventListener('click', () => {
             const mode = btn.getAttribute('data-set-mode');
             this.workspaceMode = mode;
-            this.activeModule = mode === 'agri' ? 'agri_overview' : 'overview';
+            this.activeModule = mode === 'earth' ? 'overview' : 'agri_overview';
             this.render();
         }));
         this.root.querySelectorAll('[data-jump-module]').forEach((btn) => btn.addEventListener('click', () => {

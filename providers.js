@@ -2,7 +2,7 @@
  * providers.js — data-source URLs and resilience helpers (used by the browser and by fetch-snapshot.mjs).
  * Order of preference: Open-Meteo (live) -> MET Norway (live) -> snapshot-<region>.json (same origin).
  */
-import { computeExtraterrestrialRadiation, getDayOfYear } from './fao56Engine.js?v=25';
+import { computeExtraterrestrialRadiation, getDayOfYear } from './fao56Engine.js?v=27';
 
 export function openMeteoForecastUrl(lat, lon) {
   return `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +

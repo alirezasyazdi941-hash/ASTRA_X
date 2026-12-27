@@ -1,7 +1,7 @@
-import { sanitizeNumber, haversineKm } from './dataEngine.js?v=25';
-import { evaluateAndCorrectForecast } from './forecastEngine.js?v=25';
-import { analyzeVegetationAndLand, computeHeatIndexC, computeSPI, pearsonCorrelation, } from './scientificEngine.js?v=25';
-import { KHUZESTAN_REGIONS } from './regions.js?v=25';
+import { sanitizeNumber, haversineKm } from './dataEngine.js?v=27';
+import { evaluateAndCorrectForecast } from './forecastEngine.js?v=27';
+import { analyzeVegetationAndLand, computeHeatIndexC, computeSPI, pearsonCorrelation, } from './scientificEngine.js?v=27';
+import { KHUZESTAN_REGIONS } from './regions.js?v=27';
 export function runAllAstraVerificationTests() {
     const results = [];
     const runCase = (name, category, fn) => {

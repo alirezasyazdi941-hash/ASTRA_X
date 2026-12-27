@@ -11,7 +11,7 @@
  * - Simplified FAO-33 water-yield response proxy (NOT full AquaCrop simulation)
  */
 
-import { SOIL_TEXTURES, IRRIGATION_METHODS } from './farmProfiles.js?v=25';
+import { SOIL_TEXTURES, IRRIGATION_METHODS } from './farmProfiles.js?v=27';
 
 /**
  * Day of year (1..366) from ISO date string YYYY-MM-DD.

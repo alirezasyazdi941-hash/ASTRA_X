@@ -10,14 +10,14 @@ import {
   getCropDbSync,
   findCropById,
   getTehranTodayIso,
-} from './cropKnowledge.js?v=25';
+} from './cropKnowledge.js?v=27';
 import {
   DRAINAGE_LEVELS,
   IRRIGATION_METHODS,
   SOIL_TEXTURES,
   WATER_SOURCES,
   listMissingFarmFields,
-} from './farmProfiles.js?v=25';
+} from './farmProfiles.js?v=27';
 import {
   buildAgriVegetationAnalysis,
   buildCropRiskAlerts,
@@ -25,18 +25,18 @@ import {
   buildRainfallScenarios,
   computePlantingRecommendation,
   evaluateCropSuitability,
-} from './agriEngines.js?v=25';
+} from './agriEngines.js?v=27';
 import {
   AQUACROP_INTEGRATION_OPTIONS,
   INTEGRATION_STATUS_META,
   SCIENTIFIC_DATA_SOURCES,
   SUBSYSTEM_VALIDATION_MATRIX,
-} from './agriDataSources.js?v=25';
+} from './agriDataSources.js?v=27';
 import {
   renderDaily16dChart,
   renderHourlyTempRainChart,
   renderSeasonalVegetationChart,
-} from './Charts.js?v=25';
+} from './Charts.js?v=27';
 
 export const AGRI_MODULE_ORDER = [
   'agri_overview',

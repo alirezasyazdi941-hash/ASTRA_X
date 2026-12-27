@@ -3,7 +3,7 @@
  * and how often frost/heat happened in past seasons (ERA5 1991+).
  * Pure functions are shared with fetch-snapshot.mjs and tests (no DOM access at import).
  */
-import { loadCropKnowledgeBase } from './cropKnowledge.js?v=25';
+import { loadCropKnowledgeBase } from './cropKnowledge.js?v=27';
 
 const DAY = 86400_000;
 const FIRST_YEAR = 1991;
@@ -17,6 +17,38 @@ const SINCE_UNKNOWN = -1;
 export const forecastUrl = (lat, lon) => `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=et0_fao_evapotranspiration,precipitation_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max&past_days=45&forecast_days=7&timezone=Asia%2FTehran`;
 export const historyUrl = (lat, lon) => `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${FIRST_YEAR}-01-01&end_date=${new Date().getUTCFullYear() - 1}-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=era5&timezone=Asia%2FTehran`;
 export const compactHistory = (j) => ({ start: j.daily.time[0], tx: j.daily.temperature_2m_max, tn: j.daily.temperature_2m_min, p: j.daily.precipitation_sum });
+
+const lastFullYear = () => new Date().getUTCFullYear() - 1;
+export const chunkUrl = (lat, lon, from, to) => historyUrl(lat, lon).replace(/start_date=[\d-]+&end_date=[\d-]+/, `start_date=${from}-01-01&end_date=${to}-12-31`);
+export const nasaUrl = (lat, lon) => `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=T2M_MAX,T2M_MIN,PRECTOTCORR&community=AG&longitude=${lon}&latitude=${lat}&start=${FIRST_YEAR}0101&end=${lastFullYear()}1231&format=JSON`;
+export function compactNasa(j) {
+    const { T2M_MAX, T2M_MIN, PRECTOTCORR } = j.properties.parameter;
+    const days = Object.keys(T2M_MAX).sort(), clean = (v) => (typeof v === 'number' && v > -900 ? v : null);
+    return {
+        start: `${days[0].slice(0, 4)}-${days[0].slice(4, 6)}-${days[0].slice(6)}`,
+        tx: days.map((d) => clean(T2M_MAX[d])), tn: days.map((d) => clean(T2M_MIN[d])), p: days.map((d) => clean(PRECTOTCORR[d])), source: 'NASA POWER',
+    };
+}
+/** Long record: Open-Meteo ERA5 in five-year pieces, else NASA POWER. */
+export async function fetchHistory(lat, lon, get) {
+    try {
+        const out = { start: `${FIRST_YEAR}-01-01`, tx: [], tn: [], p: [], source: 'ERA5' };
+        for (let y = FIRST_YEAR; y <= lastFullYear(); y += 5) {
+            const part = compactHistory(await get(chunkUrl(lat, lon, y, Math.min(y + 4, lastFullYear())), 30_000));
+            for (const k of ['tx', 'tn', 'p'])
+                out[k] = out[k].concat(part[k]);
+        }
+        return out;
+    }
+    catch (first) {
+        try {
+            return compactNasa(await get(nasaUrl(lat, lon), 90_000));
+        }
+        catch (second) {
+            throw new Error(`ERA5: ${first.message} | NASA: ${second.message}`);
+        }
+    }
+}
 
 const at = (iso) => Date.parse(`${iso}T00:00:00Z`);
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -169,11 +201,43 @@ catch { /* storage unavailable */ } };
 let db = null;
 let state = { key: null };
 
-async function getJson(url) {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+async function getJson(url, timeout = 20_000) {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeout) });
     if (!res.ok)
         throw new Error(`HTTP ${res.status}`);
     return res.json();
+}
+/** History rarely changes: this device, then the file beside the app, then the two services. */
+async function loadHistory(region, lat, lon) {
+    const key = `astra-farmer:farmhist:${lat}:${lon}`;
+    try {
+        const old = JSON.parse(localStorage.getItem(key));
+        if (old)
+            return old;
+    }
+    catch { /* storage unavailable */ }
+    let found = null;
+    if (region.type === 'city') {
+        try {
+            const s = await getJson(`./snapshot-farmhist-${region.id}.json`);
+            found = { at: Date.parse(s.saved_at), value: s.value };
+        }
+        catch { /* not published yet */ }
+    }
+    if (!found) {
+        try {
+            found = { at: Date.now(), value: await fetchHistory(lat, lon, getJson) };
+        }
+        catch (error) {
+            console.warn('history', error);
+            return null;
+        }
+    }
+    try {
+        localStorage.setItem(key, JSON.stringify(found));
+    }
+    catch { /* quota */ }
+    return found;
 }
 /** Live data, else the last copy on this device, else the copy stored beside the app. */
 async function load(name, region, maxAge, url, shape) {
@@ -220,7 +284,7 @@ function daysSinceNow(today) {
     return d > 40 ? SINCE_UNKNOWN : d;
 }
 
-function renderAdvice(crop, today) {
+function renderAdvice(crop, today, region) {
     const planted = plantingDate(prefs.jm, prefs.jd, today);
     if (!planted)
         return card('yellow', 'تاریخ کاشت', '<p>این تاریخ پیدا نشد. روز و ماه را دوباره انتخاب کنید.</p>');
@@ -271,14 +335,19 @@ function renderAdvice(crop, today) {
     }
     let pastCard;
     if (hist === undefined)
-        pastCard = card('wait', 'تجربهٔ سال‌های گذشته', '<p>در حال دریافت داده‌های گذشته...</p>');
+        pastCard = card('wait', 'تجربهٔ سال‌های گذشته', '<p>در حال دریافت ۳۵ سال داده. بار اول ممکن است یکی دو دقیقه طول بکشد...</p>');
     else {
         const h = hist && pastSeasons(crop, planted, hist.value);
-        pastCard = h ? card(h.frost / h.years > 0.3 || h.heat / h.years > 0.3 ? 'yellow' : 'green', `اگر هر سال همین روز می‌کاشتید (${fa(h.years)} سال گذشته)`, `
-        <p>سرمای آسیب‌زا: <strong>${fa(h.frost)}</strong> سال از ${fa(h.years)} سال</p>
+        // ERA5 is a coarse grid: against the Dezful station record it misses hard frost and overstates rain.
+        const limits = region.id === 'dezful'
+            ? '⚠️ این داده سرمای شدید را کمتر و باران را بیشتر از ایستگاه دزفول نشان می‌دهد. کمترین دمای آن از ۱۹۹۱ حدود ۳ درجه زیر صفر است، ولی ایستگاه تا ۹ درجه زیر صفر ثبت کرده است (آمار ۱۹۶۱–۲۰۱۰). باران سالانهٔ آن حدود ۶۴۰ و ایستگاه حدود ۳۸۰ میلی‌متر است.'
+            : '⚠️ دادهٔ شبکه‌ای ممکن است سرمای شدید را کمتر و باران را متفاوت از مزرعهٔ شما نشان دهد.';
+        pastCard = h ? card('yellow', `اگر هر سال همین روز می‌کاشتید (${fa(h.years)} سال گذشته)`, `
+        <p class="farm-warn">${limits}</p>
+        <p>سرمای آسیب‌زا در این داده: <strong>${fa(h.frost)}</strong> سال از ${fa(h.years)} سال</p>
         <p>گرمای زیاد هنگام گل‌دهی و دانه بستن: <strong>${fa(h.heat)}</strong> سال از ${fa(h.years)} سال</p>
-        <p>باران کل فصل: معمولاً حدود <strong>${fa(h.rainMid)}</strong> میلی‌متر (بیشتر سال‌ها بین ${fa(h.rainLow)} و ${fa(h.rainHigh)})</p>`)
-            : card('yellow', 'تجربهٔ سال‌های گذشته', '<p>دادهٔ گذشته در دسترس نیست.</p>');
+        <p>باران کل فصل: معمولاً حدود <strong>${fa(h.rainMid)}</strong> میلی‌متر (بیشتر سال‌ها بین ${fa(h.rainLow)} و ${fa(h.rainHigh)})</p><p class="farm-small">منبع: ${hist.value.source ?? 'ERA5'} (برآورد شبکه‌ای). صفر بودن عدد سرما به معنی بی‌خطر بودن نیست.</p>`)
+            : card('yellow', 'تجربهٔ سال‌های گذشته', '<p>دریافت دادهٔ گذشته ناموفق بود. اینترنت را بررسی کنید.</p><button class="farm-expert" data-retry-history>تلاش دوباره</button>');
     }
     const age_ = recent ? `هوا: دریافت ${new Date(recent.at).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${recent.stale ? ' (نسخهٔ ذخیره‌شده)' : ''}. ` : '';
     return `${todayCard}${riskCard}${pastCard}
@@ -298,7 +367,7 @@ export function renderFarmer(region, regions, rerender) {
         } };
         const lat = Number(region.lat).toFixed(2), lon = Number(region.lon).toFixed(2);
         load('farm', region, 3 * 3600_000, forecastUrl(lat, lon), (j) => j.daily).then(done('recent'));
-        load('farmhist', region, 30 * DAY, historyUrl(lat, lon), compactHistory).then(done('history'));
+        loadHistory(region, lat, lon).then(done('history'));
     }
     if (!db)
         loadCropKnowledgeBase().then((d) => { db = d; rerender(); }).catch(() => { });
@@ -321,12 +390,13 @@ export function renderFarmer(region, regions, rerender) {
       ${field('روش آبیاری', `<select data-farm="system">${options(Object.entries(SYSTEMS).map(([k, v]) => [k, v.fa]), prefs.system)}</select>`)}
       ${field('آخرین آبیاری', `<select data-farm="since">${options([[SINCE_UNKNOWN, 'انتخاب کنید'], [0, 'امروز'], [1, 'دیروز'], ...Array.from({ length: 39 }, (_, i) => [i + 2, `${fa(i + 2)} روز پیش`])], since)}</select>`)}
     </div>
-    ${crop ? renderAdvice(crop, today) : '<p>در حال آماده‌سازی...</p>'}
+    ${crop ? renderAdvice(crop, today, region) : '<p>در حال آماده‌سازی...</p>'}
     </div>`;
 }
 
 export function bindFarmer(root, rerender, onExpert) {
     root.querySelector('[data-expert]')?.addEventListener('click', onExpert);
+    root.querySelector('[data-retry-history]')?.addEventListener('click', () => { state = { key: null }; rerender(); });
     root.querySelectorAll('[data-farm]').forEach((el) => el.addEventListener('change', () => {
         const k = el.dataset.farm;
         prefs[k] = ['jm', 'jd', 'since'].includes(k) ? Number(el.value) : el.value;

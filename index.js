@@ -1,9 +1,9 @@
-import { KHUZESTAN_REGIONS } from './regions.js?v=25';
-import { fetchAirQualityAdapter, fetchHistoricalAdapter, fetchModisNdviAdapter, fetchNasaEonetAdapter, fetchNasaPowerAdapter, fetchWeatherAdapter, } from './dataEngine.js?v=25';
-import { evaluateAndCorrectForecast } from './forecastEngine.js?v=25';
-import { analyzeDrought, analyzeDust, analyzeExtendedOutlook, analyzeFire, analyzeHeat, analyzeVegetationAndLand, analyzeWaterAndWetlands, } from './scientificEngine.js?v=25';
-import { MissionControlHUD } from './MissionControlHUD.js?v=25';
-import { loadCropKnowledgeBase } from './cropKnowledge.js?v=25';
+import { KHUZESTAN_REGIONS } from './regions.js?v=27';
+import { fetchAirQualityAdapter, fetchHistoricalAdapter, fetchModisNdviAdapter, fetchNasaEonetAdapter, fetchNasaPowerAdapter, fetchWeatherAdapter, } from './dataEngine.js?v=27';
+import { evaluateAndCorrectForecast } from './forecastEngine.js?v=27';
+import { analyzeDrought, analyzeDust, analyzeExtendedOutlook, analyzeFire, analyzeHeat, analyzeVegetationAndLand, analyzeWaterAndWetlands, } from './scientificEngine.js?v=27';
+import { MissionControlHUD } from './MissionControlHUD.js?v=27';
+import { loadCropKnowledgeBase } from './cropKnowledge.js?v=27';
 class AstraXOrchestrator {
     constructor(rootEl) {
         this.activeLoadToken = 0;
@@ -54,8 +54,8 @@ class AstraXOrchestrator {
         document.body.classList.add('with-3d');
         try {
             const xb = await import('xrblocks');
-            const { EarthGlobeScript } = await import('./EarthGlobeScript.js?v=25');
-            const { SpatialControlDeck } = await import('./SpatialControlDeck.js?v=25');
+            const { EarthGlobeScript } = await import('./EarthGlobeScript.js?v=27');
+            const { SpatialControlDeck } = await import('./SpatialControlDeck.js?v=27');
             this.globeScript = new EarthGlobeScript((region) => void this.selectRegion(region), (lat, lon) => void this.selectCustomCoordinates(lat, lon));
             this.spatialDeck = new SpatialControlDeck((region) => void this.selectRegion(region));
             const options = new xb.Options();

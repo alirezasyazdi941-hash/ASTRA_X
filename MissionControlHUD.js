@@ -1,17 +1,17 @@
-import { renderFarmer, bindFarmer } from './farmer.js?v=25';
-import { renderOutlook, bindOutlook } from './outlook.js?v=25';
-import { apiFetch } from './staticApi.js?v=25';
-import { KHUZESTAN_REGIONS } from './regions.js?v=25';
-import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=25';
-import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=25';
-import { runAllAstraVerificationTests, } from './testSuite.js?v=25';
-import { runAllAgriValidationTests } from './agriTestSuite.js?v=25';
-import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=25';
-import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=25';
-import { KhuzestanMapEngine } from './MapEngine.js?v=25';
-import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=25';
-import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=25';
-import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=25';
+import { renderFarmer, bindFarmer } from './farmer.js?v=27';
+import { renderOutlook, bindOutlook } from './outlook.js?v=27';
+import { apiFetch } from './staticApi.js?v=27';
+import { KHUZESTAN_REGIONS } from './regions.js?v=27';
+import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=27';
+import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=27';
+import { runAllAstraVerificationTests, } from './testSuite.js?v=27';
+import { runAllAgriValidationTests } from './agriTestSuite.js?v=27';
+import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=27';
+import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=27';
+import { KhuzestanMapEngine } from './MapEngine.js?v=27';
+import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=27';
+import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=27';
+import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=27';
 const MODULE_ORDER = [
     'overview',
     'weather',

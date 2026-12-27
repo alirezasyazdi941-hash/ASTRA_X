@@ -1,6 +1,6 @@
 // Run by GitHub Actions: stores a same-origin copy of the forecast for users who cannot reach the APIs.
 import { writeFileSync, readFileSync } from 'node:fs';
-import { forecastUrl, historyUrl, compactHistory } from './farmer.js';
+import { forecastUrl, fetchHistory } from './farmer.js';
 import { urls, parseEra5, parsePower } from './outlook.js';
 import { KHUZESTAN_REGIONS } from './regions.js';
 import { openMeteoForecastUrl } from './providers.js';
@@ -51,5 +51,5 @@ for (const r of KHUZESTAN_REGIONS.filter((x) => x.type === 'city')) {
   try { put(`snapshot-farm-${r.id}.json`, (await get(forecastUrl(lat, lon))).daily); } catch (err) { console.error(r.id, err.message); }
   const file = `snapshot-farmhist-${r.id}.json`;
   try { if (Date.now() - Date.parse(JSON.parse(readFileSync(file, 'utf8')).saved_at) < 30 * 86400_000) continue; } catch { /* first run */ }
-  try { put(file, compactHistory(await get(historyUrl(lat, lon)))); } catch (err) { console.error(file, err.message); }
+  try { put(file, await fetchHistory(lat, lon, get)); } catch (err) { console.error(file, err.message); }
 }

@@ -6,7 +6,7 @@
  * targeted follow-up questions when critical soil/water/area measurements are missing.
  */
 
-import { findCropById, findCropByQuery, formatDualDate, getCropDbSync } from './cropKnowledge.js?v=25';
+import { findCropById, findCropByQuery, formatDualDate, getCropDbSync } from './cropKnowledge.js?v=27';
 import {
   buildAgriVegetationAnalysis,
   buildCropRiskAlerts,
@@ -14,9 +14,9 @@ import {
   buildRainfallScenarios,
   computePlantingRecommendation,
   evaluateCropSuitability,
-} from './agriEngines.js?v=25';
-import { listMissingFarmFields } from './farmProfiles.js?v=25';
-import { KHUZESTAN_REGIONS } from './regions.js?v=25';
+} from './agriEngines.js?v=27';
+import { listMissingFarmFields } from './farmProfiles.js?v=27';
+import { KHUZESTAN_REGIONS } from './regions.js?v=27';
 
 function detectRegionMention(text) {
   for (const r of KHUZESTAN_REGIONS) {

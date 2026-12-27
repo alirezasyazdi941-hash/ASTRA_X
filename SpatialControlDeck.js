@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import * as xb from 'xrblocks';
-import { KHUZESTAN_REGIONS } from './regions.js?v=28';
-import { describeWeatherCode } from './translations.js?v=28';
+import { KHUZESTAN_REGIONS } from './regions.js?v=30';
+import { describeWeatherCode } from './translations.js?v=30';
 export class SpatialControlDeck extends xb.Script {
     constructor(onSelectRegion) {
         super();

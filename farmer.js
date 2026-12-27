@@ -3,7 +3,7 @@
  * and how often frost/heat happened in past seasons (ERA5 1991+).
  * Pure functions are shared with fetch-snapshot.mjs and tests (no DOM access at import).
  */
-import { loadCropKnowledgeBase } from './cropKnowledge.js?v=28';
+import { loadCropKnowledgeBase } from './cropKnowledge.js?v=30';
 
 const DAY = 86400_000;
 const FIRST_YEAR = 1991;
@@ -266,7 +266,7 @@ async function getJson(url, timeout = 20_000) {
     return res.json();
 }
 /** History rarely changes: this device, then the file beside the app, then the two services. */
-async function loadHistory(region, lat, lon) {
+export async function loadHistory(region, lat, lon) {
     const key = `astra-farmer:farmhist:${lat}:${lon}`;
     try {
         const old = JSON.parse(localStorage.getItem(key));
@@ -429,7 +429,7 @@ function renderAdvice(crop, today, region) {
         const h = hist && pastSeasons(crop, planted, hist.value);
         // ERA5 is a coarse grid: against the Dezful station record it misses hard frost and overstates rain.
         const limits = region.id === 'dezful'
-            ? '⚠️ این داده سرمای شدید را کمتر و باران را بیشتر از ایستگاه دزفول نشان می‌دهد. کمترین دمای آن از ۱۹۹۱ حدود ۳ درجه زیر صفر است، ولی ایستگاه تا ۹ درجه زیر صفر ثبت کرده است (آمار ۱۹۶۱–۲۰۱۰). باران سالانهٔ آن حدود ۶۴۰ و ایستگاه حدود ۳۸۰ میلی‌متر است.'
+            ? '⚠️ این داده سرمای شدید را کمتر و باران را بیشتر از ایستگاه دزفول نشان می‌دهد. کمترین دمای آن از ۱۹۹۱ حدود ۳ درجه زیر صفر است، ولی ایستگاه تا ۹ درجه زیر صفر ثبت کرده است (آمار ۱۹۶۱–۲۰۱۰). در مقایسه با ۳۶۵ روز نمونهٔ ایستگاه صفی‌آباد هم دمای شبانهٔ این داده به‌طور میانگین حدود ۲ درجه گرم‌تر بود. باران سالانهٔ آن حدود ۶۴۰ و ایستگاه حدود ۳۸۰ میلی‌متر است.'
             : '⚠️ دادهٔ شبکه‌ای ممکن است سرمای شدید را کمتر و باران را متفاوت از مزرعهٔ شما نشان دهد.';
         pastCard = h ? card('yellow', `اگر هر سال همین روز می‌کاشتید (${fa(h.years)} سال گذشته)`, `
         <p class="farm-warn">${limits}</p>

@@ -1234,3 +1234,53 @@ body:not(.with-3d) [data-toggle-collapse] { display: none; }
 /* The root element must scroll too, or long pages stay stuck at the top. */
 html:not(:has(body.with-3d)) { overflow: auto; height: auto; }
 html:not(:has(body.with-3d)) body { overflow: visible; overscroll-behavior: auto; height: auto; min-height: 100%; }
+
+/* ASTRA-X Evidence-Based Decision Engine & One-Click Farmer UI */
+.farm-hero-card { background: linear-gradient(155deg, rgba(6, 78, 59, 0.35), rgba(15, 23, 42, 0.96)); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 16px; padding: 14px 16px; margin: 8px 0 16px; }
+.farm-hero-title { font-size: 19px; margin: 0 0 4px; color: #ecfdf5; }
+.farm-hero-sub { font-size: 13px; color: #cbd5e1; margin: 0 0 12px; }
+.farm-quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.farm-quick-grid input { font: inherit; font-size: 15px; min-height: 44px; border-radius: 10px; padding: 0 10px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; width: 100%; }
+.farm-quick-grid .farm-field:last-child { grid-column: auto; }
+.farm-cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.farm-cta-primary { font: inherit; font-size: 15px; font-weight: 700; min-height: 46px; padding: 0 18px; border-radius: 12px; border: none; background: linear-gradient(135deg, #059669, #0284c7); color: #fff; cursor: pointer; flex: 1; }
+.farm-cta-primary:hover { filter: brightness(1.08); }
+.farm-answer-box { margin-top: 14px; background: rgba(7, 16, 30, 0.92); border: 1px solid rgba(52, 211, 153, 0.42); border-radius: 14px; padding: 12px; }
+.farm-answer-box.warn { border-color: rgba(251, 191, 36, 0.55); }
+.farm-8-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+.farm-8-grid > div { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.farm-8-grid span { font-size: 11px; color: #7dd3fc; }
+.trust-triad { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.trust-box { background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 10px 12px; }
+.trust-kicker { font-size: 11px; color: #7dd3fc; font-weight: 700; margin-bottom: 4px; }
+.trust-val { font-size: 13px; font-weight: 700; color: #f8fafc; margin-bottom: 4px; }
+.trust-note { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+.evidence-drawer { margin-top: 10px; background: rgba(6, 11, 22, 0.85); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 12px; padding: 10px 12px; }
+.evidence-drawer summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #7dd3fc; }
+.evidence-inner { margin-top: 10px; font-size: 12px; }
+.evidence-meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin-bottom: 8px; }
+.evidence-sub { margin-top: 10px; }
+.evidence-sub h5 { margin: 0 0 6px; font-size: 12px; color: #38bdf8; }
+.weight-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.weight-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.weight-item input[type="range"] { width: 100%; accent-color: #0ea5e9; }
+@media (max-width: 600px) {
+  .farm-quick-grid, .farm-8-grid { grid-template-columns: 1fr; }
+}
+
+
+/* Farmer home: two tabs and the share card */
+.farm-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.farm-tabs button { font: inherit; font-weight: 700; min-height: 48px; border-radius: 12px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; cursor: pointer; }
+.farm-tabs button[aria-selected="true"] { background: #166534; border-color: #22c55e; color: #fff; }
+.farm-page[data-tab="today"] > .farm-hero-card { display: none; }
+.farm-page[data-tab="plant"] > .farm-card:not(.share-card) { display: none; }
+.farm-page[data-tab="plant"] > .farm-form > .farm-field:not(:first-child) { display: none; }
+.farm-page[data-tab="plant"] > .farm-form > .farm-field:first-child { grid-column: 1 / -1; }
+.share-qr { background: #fff; border-radius: 12px; max-width: 240px; margin: 10px auto; line-height: 0; }
+.share-qr svg { width: 100%; height: auto; }
+.share-url { text-align: center; font-size: 12px; word-break: break-all; }
+/* Number inputs must shrink with their column on narrow phones. */
+.farm-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.farm-field { min-width: 0; }
+.farm-field input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; min-height: 46px; border-radius: 12px; padding: 0 10px; background: #0f172a; color: #f8fafc; border: 1px solid #334155; }

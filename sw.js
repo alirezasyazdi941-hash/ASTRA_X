@@ -1,7 +1,8 @@
 // Offline app shell. Own files only; weather APIs are handled (and cached) by the app itself.
-const CACHE = 'astra-x-v28';
-const V = '?v=28';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './Vazirmatn.woff2', './cropKnowledgeBase.json', './snapshot-farmhist-dezful.json',
+const CACHE = 'astra-x-v30';
+const V = '?v=30';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './Vazirmatn.woff2', './cropKnowledgeBase.json', './snapshot-farmhist-dezful.json', './share.js?v=30', './qrcode.js?v=30',
+  ...['dataSchema.js', 'marketEngine.js', 'backtestEngine.js', 'decisionEngine.js', 'decisionUI.js'].map((f) => `./${f}?v=30`),
   ...['index.css', 'index.js', 'MissionControlHUD.js', 'MapEngine.js', 'Charts.js', 'translations.js', 'regions.js', 'dataEngine.js',
     'staticApi.js', 'providers.js', 'forecastEngine.js', 'scientificEngine.js', 'fao56Engine.js', 'farmProfiles.js', 'cropKnowledge.js',
     'agriAgent.js', 'agriEngines.js', 'agriUI.js', 'outlook.js', 'farmer.js', 'agriDataSources.js', 'reportGenerator.js', 'testSuite.js', 'agriTestSuite.js'].map((f) => `./${f}${V}`)];

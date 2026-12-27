@@ -8,7 +8,7 @@
  * 6. Crop-Specific Risk Alerts Engine (heat, frost, dust, VPD, drought)
  */
 
-import { mean } from './scientificEngine.js?v=28';
+import { mean } from './scientificEngine.js?v=30';
 import {
   computeFao56ET0,
   computeEffectiveRainfallMonthly,
@@ -17,15 +17,15 @@ import {
   getDayOfYear,
   runSoilWaterBalanceSimulation,
   depthMmToVolumeM3,
-} from './fao56Engine.js?v=28';
+} from './fao56Engine.js?v=30';
 import {
   addDaysIso,
   daysBetweenIso,
   formatDualDate,
   formatJalaliFromIso,
   getTehranTodayIso,
-} from './cropKnowledge.js?v=28';
-import { listMissingFarmFields } from './farmProfiles.js?v=28';
+} from './cropKnowledge.js?v=30';
+import { listMissingFarmFields } from './farmProfiles.js?v=30';
 
 /**
  * Helper: determine whether a given month/day falls inside a (possibly year-wrapping) planting window.
@@ -114,7 +114,7 @@ export function evaluateCropSuitability(crops, state, farm, targetMonth = null) 
       let tScore = 0.5;
       if (curMeanT >= oMin && curMeanT <= oMax) {
         tScore = 1.0;
-        evidenceFa.push(`دمای میانگین فصل (${curMeanT}°C) دقیقاً در بازه بهینه رشد (${oMin}–${oMax}°C) است.`);
+        evidenceFa.push(`دمای میانگین فصل (${Number(curMeanT).toFixed(1)}°C) دقیقاً در بازه بهینه رشد (${oMin}–${oMax}°C) است.`);
         evidenceEn.push(`Seasonal mean (${curMeanT}°C) lies inside optimal growth range (${oMin}–${oMax}°C).`);
       } else if (curMeanT >= gMin && curMeanT <= gMax) {
         tScore = 0.72;

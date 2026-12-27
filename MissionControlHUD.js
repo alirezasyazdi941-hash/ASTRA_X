@@ -1,17 +1,22 @@
-import { renderFarmer, bindFarmer } from './farmer.js?v=28';
-import { renderOutlook, bindOutlook } from './outlook.js?v=28';
-import { apiFetch } from './staticApi.js?v=28';
-import { KHUZESTAN_REGIONS } from './regions.js?v=28';
-import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=28';
-import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=28';
-import { runAllAstraVerificationTests, } from './testSuite.js?v=28';
-import { runAllAgriValidationTests } from './agriTestSuite.js?v=28';
-import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=28';
-import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=28';
-import { KhuzestanMapEngine } from './MapEngine.js?v=28';
-import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=28';
-import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=28';
-import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=28';
+import { renderShareCard } from './share.js?v=30';
+import { renderFarmer, bindFarmer, loadHistory } from './farmer.js?v=30';
+import { renderOutlook, bindOutlook } from './outlook.js?v=30';
+import { apiFetch } from './staticApi.js?v=30';
+import { KHUZESTAN_REGIONS } from './regions.js?v=30';
+import { clearAstraClientCache, fetchSoilGridsAdapter } from './dataEngine.js?v=30';
+import { buildPrintableHtmlReport, exportReportCsv, exportReportJson, } from './reportGenerator.js?v=30';
+import { runAllAstraVerificationTests, } from './testSuite.js?v=30';
+import { runAllAgriValidationTests } from './agriTestSuite.js?v=30';
+import { describeWeatherCode, TRANSLATIONS } from './translations.js?v=30';
+import { renderDaily16dChart, renderDustForecastChart, renderHourlyTempRainChart, renderSeasonalVegetationChart, } from './Charts.js?v=30';
+import { KhuzestanMapEngine } from './MapEngine.js?v=30';
+import { createEmptyFarm, loadFarms, saveFarms } from './farmProfiles.js?v=30';
+import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=30';
+import { getCropDbSync } from './cropKnowledge.js?v=30';
+import { AGRI_MODULE_LABELS, AGRI_MODULE_ORDER, renderAgriModuleContent, renderScientificSourcesPanel } from './agriUI.js?v=30';
+import { buildAgriculturalDecision } from './decisionEngine.js?v=30';
+import { loadMarketBook, saveMarketBook, getMarketEntry } from './marketEngine.js?v=30';
+import { downloadDecisionJson, renderBacktestModule, renderDecisionModule, renderFarmerOneClickCard, renderMarketModule } from './decisionUI.js?v=30';
 const MODULE_ORDER = [
     'overview',
     'weather',
@@ -38,6 +43,10 @@ function formatTimeShort(iso) {
         return '--';
     return iso.length >= 16 ? iso.slice(11, 16) : iso;
 }
+const blankIfExample = (farm) => (farm?.isExample
+    ? { ...farm, areaHa: null, soilTexture: null, soilDepthCm: null, waterSource: null, irrigationMethod: null, drainage: null, previousCropId: null, currentCropId: null, plantingDate: null, cultivar: null }
+    : farm);
+
 export class MissionControlHUD {
     constructor(root, initialState, callbacks) {
         this.language = 'fa';
@@ -65,6 +74,14 @@ export class MissionControlHUD {
         this.agriContext = {};
         this.soilGridsResult = null;
         this.soilGridsLoading = false;
+        this.marketBook = loadMarketBook();
+        this.decisionGoal = 'balanced';
+        this.customWeights = null;
+        this.farmerAnalyzed = false;
+        this.geolocMsg = '';
+        this.noticeMsg = '';
+        this.btHistoryKey = null;
+        this.btHistoryState = undefined;
         this.root = root;
         this.state = initialState;
         this.callbacks = callbacks;
@@ -132,6 +149,59 @@ export class MissionControlHUD {
                 // Do not redraw while the user is typing in the margin calculator.
                 if (this.activeModule === 'agri_outlook' && !document.activeElement?.matches?.('[data-money]'))
                     this.render();
+            });
+        }
+        if (this.activeModule === 'agri_decision') {
+            return renderDecisionModule({
+                state: this.state,
+                crops: getCropDbSync()?.crops ?? [],
+                activeFarm: this.getActiveFarm(),
+                marketBook: this.marketBook,
+                goal: this.decisionGoal,
+                customWeights: this.customWeights,
+                suitMonth: this.suitMonth,
+                language: this.language,
+            });
+        }
+        if (this.activeModule === 'agri_backtest') {
+            const reg = this.state.region;
+            const key = `${Number(reg.lat).toFixed(2)},${Number(reg.lon).toFixed(2)}`;
+            if (this.btHistoryKey !== key) {
+                this.btHistoryKey = key;
+                this.btHistoryState = undefined;
+                loadHistory(reg, Number(reg.lat).toFixed(2), Number(reg.lon).toFixed(2)).then((res) => {
+                    if (this.btHistoryKey === key) {
+                        this.btHistoryState = res;
+                        if (this.activeModule === 'agri_backtest')
+                            this.render();
+                    }
+                }).catch(() => {
+                    if (this.btHistoryKey === key) {
+                        this.btHistoryState = null;
+                        if (this.activeModule === 'agri_backtest')
+                            this.render();
+                    }
+                });
+            }
+            const crops = getCropDbSync()?.crops ?? [];
+            const crop = crops.find((c) => c.id === this.selectedCropId) ?? crops[0];
+            return renderBacktestModule({
+                crop,
+                crops,
+                region: reg,
+                historyState: this.btHistoryState,
+                language: this.language,
+            });
+        }
+        if (this.activeModule === 'agri_market') {
+            const crops = getCropDbSync()?.crops ?? [];
+            const crop = crops.find((c) => c.id === this.selectedCropId) ?? crops[0];
+            return renderMarketModule({
+                crop,
+                crops,
+                activeFarm: this.getActiveFarm(),
+                marketBook: this.marketBook,
+                language: this.language,
             });
         }
         if (this.activeModule.startsWith('agri_')) {
@@ -495,13 +565,18 @@ export class MissionControlHUD {
         try {
             const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=${isFa ? 'fa' : 'en'}`, { signal: AbortSignal.timeout(10_000) });
             const hit = (await res.json()).results?.[0];
-            if (hit)
+            if (hit) {
+                this.noticeMsg = '';
                 this.callbacks.onSelectCoordinates(hit.latitude, hit.longitude, hit.name);
-            else
-                alert(isFa ? 'شهری با این نام پیدا نشد. می‌توانید مختصات را وارد کنید، مثل 32.38, 48.40' : 'City not found. You can type coordinates, e.g. 32.38, 48.40');
+            }
+            else {
+                this.noticeMsg = isFa ? 'شهری با این نام پیدا نشد. می‌توانید مختصات را وارد کنید، مثل 32.38, 48.40' : 'City not found. You can type coordinates, e.g. 32.38, 48.40';
+                this.render();
+            }
         }
         catch {
-            alert(isFa ? 'سرویس جست‌وجوی شهر در دسترس نیست. مختصات را وارد کنید، مثل 32.38, 48.40' : 'City search is unreachable. Type coordinates, e.g. 32.38, 48.40');
+            this.noticeMsg = isFa ? 'سرویس جست‌وجوی شهر در دسترس نیست. مختصات را وارد کنید، مثل 32.38, 48.40' : 'City search is unreachable. Type coordinates, e.g. 32.38, 48.40';
+            this.render();
         }
     }
     async handleAskAi(question) {
@@ -642,8 +717,32 @@ export class MissionControlHUD {
         if (this.workspaceMode === 'farmer') {
             const again = () => { if (this.workspaceMode === 'farmer')
                 this.render(); };
-            this.root.innerHTML = renderFarmer(this.state.region, KHUZESTAN_REGIONS, again);
+            const crops = getCropDbSync()?.crops ?? [];
+            const oneClickHtml = renderFarmerOneClickCard({
+                state: this.state,
+                crops,
+                // The home screen must not present the example farm's values as the farmer's own.
+                activeFarm: blankIfExample(this.getActiveFarm()),
+                marketBook: this.marketBook,
+                goal: this.decisionGoal,
+                analyzed: this.farmerAnalyzed,
+                geolocMsg: this.geolocMsg,
+            });
+            const baseHtml = renderFarmer(this.state.region, KHUZESTAN_REGIONS, again);
+            const tab = this.farmerTab ?? 'today';
+            const tabButton = (id, label) => `<button type="button" role="tab" aria-selected="${tab === id}" data-farm-tab="${id}">${label}</button>`;
+            const injected = baseHtml
+                .replace('<div class="farm-page" dir="rtl">', `<div class="farm-page" dir="rtl" data-tab="${tab}">`)
+                .replace('</header>', `</header><nav class="farm-tabs" role="tablist">${tabButton('today', 'امروز چه کنم؟')}${tabButton('plant', 'چه بکارم؟')}</nav>`)
+                .replace(/<\/div>\s*$/, `${oneClickHtml}${renderShareCard(this.shareOpen)}</div>`);
+            this.root.innerHTML = injected;
             this.bindEvents();
+            this.bindDecisionEvents();
+            this.root.querySelectorAll('[data-farm-tab]').forEach((el) => el.addEventListener('click', () => {
+                this.farmerTab = el.dataset.farmTab;
+                this.render();
+            }));
+            this.root.querySelector('[data-share]')?.addEventListener('toggle', (e) => { this.shareOpen = e.target.open; });
             bindFarmer(this.root, again, () => {
                 this.workspaceMode = 'agri';
                 this.activeModule = 'agri_overview';
@@ -716,6 +815,7 @@ export class MissionControlHUD {
           </div>
         </header>
 
+        ${this.noticeMsg ? `<div class="caveat-banner warning" style="margin:6px 12px;pointer-events:auto">${escapeHtml(this.noticeMsg)}</div>` : ''}
         ${this.state.error ? `<div class="load-error">${isFa ? 'دریافت داده هواشناسی ممکن نشد. اینترنت را بررسی کنید.' : 'Weather data could not be loaded. Check your connection.'} <button class="astra-btn-sm" data-refresh-now>${isFa ? 'تلاش دوباره' : 'Retry'}</button></div>` : ''}
         <div class="globe-hud-label">
           <strong>${escapeHtml(regionLabel)}</strong>
@@ -742,7 +842,133 @@ export class MissionControlHUD {
                 node.textContent = '\u200E' + node.textContent.trim();
         });
         this.bindEvents();
+        this.bindDecisionEvents();
         bindOutlook(this.root, this.language);
+    }
+    bindDecisionEvents() {
+        const farm = this.getActiveFarm();
+        const saveFarmField = (key, val) => {
+            if (!farm)
+                return;
+            if (farm.isExample)
+                Object.assign(farm, blankIfExample(farm));
+            farm[key] = val;
+            farm.isExample = false;
+            saveFarms(this.farms);
+        };
+        this.root.querySelector('[data-oc-area]')?.addEventListener('change', (e) => {
+            const v = Number(e.target.value);
+            saveFarmField('areaHa', Number.isFinite(v) && v > 0 ? v : null);
+        });
+        this.root.querySelector('[data-oc-goal]')?.addEventListener('change', (e) => {
+            this.decisionGoal = e.target.value;
+            this.customWeights = null;
+            if (this.farmerAnalyzed)
+                this.render();
+        });
+        this.root.querySelector('[data-oc-soil]')?.addEventListener('change', (e) => {
+            saveFarmField('soilTexture', e.target.value || null);
+        });
+        this.root.querySelector('[data-oc-irr]')?.addEventListener('change', (e) => {
+            saveFarmField('irrigationMethod', e.target.value || null);
+        });
+        this.root.querySelector('[data-oc-water]')?.addEventListener('change', (e) => {
+            saveFarmField('waterSource', e.target.value || null);
+        });
+        this.root.querySelector('[data-oc-prev]')?.addEventListener('change', (e) => {
+            saveFarmField('previousCropId', e.target.value || null);
+        });
+        this.root.querySelector('[data-oc-analyze]')?.addEventListener('click', () => {
+            this.farmerAnalyzed = true;
+            this.render();
+        });
+        this.root.querySelector('[data-oc-geolocate]')?.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                this.geolocMsg = 'مرورگر از موقعیت‌یابی پشتیبانی نمی‌کند.';
+                this.render();
+                return;
+            }
+            this.geolocMsg = 'در حال دریافت موقعیت جغرافیایی...';
+            this.render();
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const { latitude, longitude } = pos.coords;
+                this.geolocMsg = `موقعیت ثبت شد: ${latitude.toFixed(4)}°N, ${longitude.toFixed(4)}°E`;
+                if (farm) {
+                    farm.lat = Number(latitude.toFixed(4));
+                    farm.lon = Number(longitude.toFixed(4));
+                    saveFarms(this.farms);
+                }
+                this.callbacks.onSelectCoordinates(latitude, longitude, 'موقعیت زمین من');
+            }, () => {
+                this.geolocMsg = 'اجازه دسترسی به موقعیت داده نشد؛ شهر یا مختصات را دستی انتخاب کنید.';
+                this.render();
+            }, { timeout: 10000 });
+        });
+        this.root.querySelector('[data-dec-goal]')?.addEventListener('change', (e) => {
+            this.decisionGoal = e.target.value;
+            this.customWeights = null;
+            this.render();
+        });
+        this.root.querySelectorAll('[data-dec-weight]').forEach((inp) => inp.addEventListener('change', (e) => {
+            const k = e.target.dataset.decWeight;
+            if (!this.customWeights) {
+                this.customWeights = { climate: 0.22, season: 0.20, water: 0.20, soil: 0.14, stress: 0.14, economics: 0.10 };
+            }
+            this.customWeights[k] = Number(e.target.value) / 100;
+            this.render();
+        }));
+        this.root.querySelectorAll('[data-export-decision-json]').forEach((btn) => btn.addEventListener('click', () => {
+            const report = buildAgriculturalDecision({
+                crops: getCropDbSync()?.crops ?? [],
+                state: this.state,
+                farm: this.getActiveFarm(),
+                marketBook: this.marketBook,
+                goal: this.decisionGoal,
+                customWeights: this.customWeights,
+                targetMonth: this.suitMonth || null,
+                language: this.language,
+            });
+            downloadDecisionJson(report);
+        }));
+        this.root.querySelector('[data-bt-retry]')?.addEventListener('click', () => {
+            this.btHistoryKey = null;
+            this.render();
+        });
+        this.root.querySelector('[data-market-form]')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const cropId = this.selectedCropId || 'wheat';
+            const numOrNull = (k) => {
+                const v = String(fd.get(k) ?? '').trim();
+                if (!v)
+                    return null;
+                const n = Number(v);
+                return Number.isFinite(n) && n >= 0 ? n : null;
+            };
+            const prev = getMarketEntry(this.marketBook, cropId);
+            this.marketBook[cropId] = {
+                ...prev,
+                cropId,
+                priceStatus: String(fd.get('priceStatus') ?? 'none'),
+                pricePerTonne: numOrNull('pricePerTonne'),
+                expectedYieldTonnePerHa: numOrNull('expectedYieldTonnePerHa'),
+                marketLocation: String(fd.get('marketLocation') ?? '').trim(),
+                priceDate: String(fd.get('priceDate') ?? '').trim(),
+                cropGrade: String(fd.get('cropGrade') ?? '').trim(),
+                costsPerHa: {
+                    seed: numOrNull('cost_seed'),
+                    fertilizer: numOrNull('cost_fertilizer'),
+                    pesticide: numOrNull('cost_pesticide'),
+                    waterEnergy: numOrNull('cost_waterEnergy'),
+                    machinery: numOrNull('cost_machinery'),
+                    labor: numOrNull('cost_labor'),
+                    harvest: numOrNull('cost_harvest'),
+                    other: numOrNull('cost_other'),
+                },
+            };
+            saveMarketBook(this.marketBook);
+            this.render();
+        });
     }
     bindEvents() {
         this.root

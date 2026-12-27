@@ -10,14 +10,14 @@ import {
   getCropDbSync,
   findCropById,
   getTehranTodayIso,
-} from './cropKnowledge.js?v=28';
+} from './cropKnowledge.js?v=30';
 import {
   DRAINAGE_LEVELS,
   IRRIGATION_METHODS,
   SOIL_TEXTURES,
   WATER_SOURCES,
   listMissingFarmFields,
-} from './farmProfiles.js?v=28';
+} from './farmProfiles.js?v=30';
 import {
   buildAgriVegetationAnalysis,
   buildCropRiskAlerts,
@@ -25,21 +25,24 @@ import {
   buildRainfallScenarios,
   computePlantingRecommendation,
   evaluateCropSuitability,
-} from './agriEngines.js?v=28';
+} from './agriEngines.js?v=30';
 import {
   AQUACROP_INTEGRATION_OPTIONS,
   INTEGRATION_STATUS_META,
   SCIENTIFIC_DATA_SOURCES,
   SUBSYSTEM_VALIDATION_MATRIX,
-} from './agriDataSources.js?v=28';
+} from './agriDataSources.js?v=30';
 import {
   renderDaily16dChart,
   renderHourlyTempRainChart,
   renderSeasonalVegetationChart,
-} from './Charts.js?v=28';
+} from './Charts.js?v=30';
 
 export const AGRI_MODULE_ORDER = [
   'agri_overview',
+  'agri_decision',
+  'agri_backtest',
+  'agri_market',
   'agri_farms',
   'agri_outlook',
   'agri_suitability',
@@ -55,6 +58,9 @@ export const AGRI_MODULE_ORDER = [
 export const AGRI_MODULE_LABELS = {
   fa: {
     agri_overview: 'نمای کلی کشاورزی',
+    agri_decision: 'موتور تصمیم و شواهد',
+    agri_backtest: 'بازآزمایی ۱–۳۰ ساله',
+    agri_market: 'اقتصاد و بازار',
     agri_farms: 'مزارع من',
     agri_outlook: 'چشم‌انداز ۶ ماهه',
     agri_suitability: 'پیشنهاد محصول',
@@ -68,6 +74,9 @@ export const AGRI_MODULE_LABELS = {
   },
   en: {
     agri_overview: 'Agri Overview',
+    agri_decision: 'Decision & Evidence',
+    agri_backtest: '1–30y Backtest',
+    agri_market: 'Market & Profit',
     agri_farms: 'My Farms',
     agri_outlook: '6-Month Outlook',
     agri_suitability: 'Crop Selection',

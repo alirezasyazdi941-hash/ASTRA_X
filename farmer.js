@@ -3,7 +3,7 @@
  * and how often frost/heat happened in past seasons (ERA5 1991+).
  * Pure functions are shared with fetch-snapshot.mjs and tests (no DOM access at import).
  */
-import { loadCropKnowledgeBase } from './cropKnowledge.js?v=27';
+import { loadCropKnowledgeBase } from './cropKnowledge.js?v=28';
 
 const DAY = 86400_000;
 const FIRST_YEAR = 1991;
@@ -187,8 +187,66 @@ export function pastSeasons(crop, planted, history) {
     return { years, frost, heat, rainMid: Math.round(rains[Math.floor(years / 2)]), rainLow: Math.round(rains[Math.floor(years * 0.2)]), rainHigh: Math.round(rains[Math.floor(years * 0.8)]) };
 }
 
+/** FAO-56 eq. 52 (Hargreaves): reference ET from temperature only, mm/day. */
+export function et0Hargreaves(lat, doy, tx, tn) {
+    const f = lat * Math.PI / 180, a = 2 * Math.PI * doy / 365;
+    const dr = 1 + 0.033 * Math.cos(a), dec = 0.409 * Math.sin(a - 1.39);
+    const ws = Math.acos(-Math.tan(f) * Math.tan(dec));
+    const ra = (24 * 60 / Math.PI) * 0.082 * dr * (ws * Math.sin(f) * Math.sin(dec) + Math.cos(f) * Math.cos(dec) * Math.sin(ws));
+    return Math.max(0, 0.0023 * ((tx + tn) / 2 + 17.8) * Math.sqrt(Math.max(0, tx - tn)) * 0.408 * ra);
+}
+
+/**
+ * Replays ASTRA's irrigation rule, and optionally the farmer's fixed habit, on every past season.
+ * Soil starts full. Water volumes are m3/ha. This compares water only, never yield or profit.
+ */
+export function replaySeasons({ crop, planted, history, lat, soil, system, rainFactor = 1, everyDays, m3Each }) {
+    const md = planted.slice(5) === '02-29' ? '02-28' : planted.slice(5), start = at(history.start);
+    const len = stageValues(crop, 0).end, eff = SYSTEMS[system].eff;
+    const habit = everyDays > 0 && m3Each > 0;
+    const out = [];
+    const lastYear = new Date(start + (history.tn.length - 1) * DAY).getUTCFullYear();
+    for (let y = new Date(start).getUTCFullYear(); y <= lastYear; y++) {
+        const sown = at(`${y}-${md}`), first = Math.round((sown - start) / DAY);
+        if (first < 0 || first + len > history.tn.length)
+            continue;
+        const r = { year: y, astraCount: 0, astraM3: 0, habitCount: 0, habitM3: 0, habitDry: 0 };
+        let mine = 0, theirs = 0, gap = false;
+        for (let a = 0; a < len; a++) {
+            const i = first + a, tx = history.tx[i], tn = history.tn[i], p = history.p[i];
+            if (![tx, tn, p].every((v) => typeof v === 'number')) {
+                gap = true;
+                break;
+            }
+            const day = new Date(sown + a * DAY);
+            const doy = Math.round((day - Date.UTC(day.getUTCFullYear(), 0, 0)) / DAY);
+            const s = stageValues(crop, a), taw = SOILS[soil].taw * s.root, limit = crop.depletionFractionP * taw;
+            const change = s.kc * et0Hargreaves(lat, doy, tx, tn) - p * rainFactor * 0.8;
+            mine = Math.max(0, mine + change);
+            if (mine >= limit) {
+                r.astraCount++;
+                r.astraM3 += mine / eff * 10;
+                mine = 0;
+            }
+            if (habit) {
+                theirs = Math.min(taw, Math.max(0, theirs + change));
+                if (a > 0 && a % everyDays === 0) {
+                    r.habitCount++;
+                    r.habitM3 += m3Each;
+                    theirs = Math.max(0, theirs - m3Each * eff / 10);
+                }
+                if (theirs > limit)
+                    r.habitDry++;
+            }
+        }
+        if (!gap)
+            out.push(r);
+    }
+    return out;
+}
+
 /* ---------- browser side ---------- */
-const prefs = { crop: 'wheat', jm: 8, jd: 28, soil: 'medium', system: 'surface', since: SINCE_UNKNOWN, sinceOn: null };
+const prefs = { crop: 'wheat', jm: 8, jd: 28, soil: 'medium', system: 'surface', since: SINCE_UNKNOWN, sinceOn: null, every: 0, each: 0, price: 0 };
 try {
     Object.assign(prefs, JSON.parse(localStorage.getItem('astra-farmer')) ?? {});
 }
@@ -284,6 +342,37 @@ function daysSinceNow(today) {
     return d > 40 ? SINCE_UNKNOWN : d;
 }
 
+const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+function replayCard(crop, planted, region) {
+    const hist = state.history;
+    if (!hist)
+        return '';
+    // ERA5 rain near Dezful is about 640 mm a year against about 380 mm at the station.
+    const rainFactor = region.id === 'dezful' ? 380 / 640 : 1;
+    const rows = replaySeasons({ crop, planted, history: hist.value, lat: Number(region.lat), soil: prefs.soil, system: prefs.system, rainFactor, everyDays: prefs.every, m3Each: prefs.each });
+    if (!rows.length)
+        return '';
+    const habit = prefs.every > 0 && prefs.each > 0;
+    const input = (label, key) => `<label class="farm-field"><span>${label}</span><input type="number" inputmode="numeric" min="0" data-farm="${key}" value="${prefs[key] || ''}"></label>`;
+    const astraM3 = median(rows.map((r) => r.astraM3));
+    let result = `<p>آسترا در یک سال میانه <strong>${fa(median(rows.map((r) => r.astraCount)))}</strong> بار آبیاری و حدود <strong>${fa(astraM3)}</strong> متر مکعب در هکتار توصیه می‌کرد.</p><p>برای مقایسه، عادت خودتان را وارد کنید.</p>`;
+    if (habit) {
+        const less = rows.filter((r) => r.astraM3 < r.habitM3).length, more = rows.filter((r) => r.astraM3 > r.habitM3).length;
+        const diff = median(rows.map((r) => r.habitM3 - r.astraM3));
+        result = `<p>در <strong>${fa(less)}</strong> سال از ${fa(rows.length)} سال، روش آسترا آب کمتری از روش شما می‌برد و در <strong>${fa(more)}</strong> سال آب بیشتر.</p>
+        <p>اختلاف در سال میانه: <strong>${fa(Math.abs(diff))}</strong> متر مکعب در هکتار ${diff >= 0 ? 'صرفه‌جویی' : 'مصرف بیشتر'} با آسترا.${prefs.price > 0 ? ` با قیمتی که وارد کردید: ${fa(Math.abs(diff) * prefs.price)} تومان.` : ''}</p>
+        <p>روزهای کم‌آبی گیاه با روش شما در سال میانه: <strong>${fa(median(rows.map((r) => r.habitDry)))}</strong> روز.</p>`;
+    }
+    const table = rows.slice().reverse().map((r) => `<tr><td>${new Intl.NumberFormat('fa-IR', { useGrouping: false }).format(r.year)}</td><td>${fa(r.astraM3)}</td><td>${habit ? fa(r.habitM3) : '—'}</td><td>${habit ? fa(r.habitDry) : '—'}</td></tr>`).join('');
+    return card('yellow', `مقایسهٔ آب در ${fa(rows.length)} فصل گذشته`, `
+    <div class="farm-form">${input('هر چند روز آب می‌دهید؟', 'every')}${input('هر نوبت چند متر مکعب در هکتار؟', 'each')}${input('قیمت هر متر مکعب (تومان، اختیاری)', 'price')}</div>
+    <p class="farm-warn">⚠️ این برآورد هنوز در مزرعه آزمایش نشده و ممکن است نیاز آب را کمتر از واقع نشان دهد. فقط به خاطر این عددها آبیاری را کم نکنید. خاک را از اول کاشت پر فرض کرده‌ایم و آبیاری کاشت حساب نشده است.</p>
+    ${result}
+    <details><summary>آمار سال به سال</summary><table style="width:100%;text-align:center"><tr><th>سال کاشت</th><th>آب آسترا</th><th>آب شما</th><th>روز کم‌آبی شما</th></tr>${table}</table></details>
+    <p class="farm-warn">این محاسبه سود و مقدار محصول را نشان نمی‌دهد. توصیه‌ها واقعاً در آن سال‌ها داده نشده‌اند؛ قانون امروز آسترا روی هوای گذشته اجرا شده است.</p>
+    <p class="farm-small">آسترا طبق تعریف خودش نمی‌گذارد گیاه کم‌آب شود، پس این به معنی برتری اثبات‌شده نیست. تبخیر فقط از دما برآورد شده (هارگریوز) و در هوای بادی و خشک ممکن است کمتر از واقع باشد.${rainFactor < 1 ? ' باران این داده برای نزدیک شدن به ایستگاه دزفول کاهش داده شده است.' : ''}</p>`);
+}
+
 function renderAdvice(crop, today, region) {
     const planted = plantingDate(prefs.jm, prefs.jd, today);
     if (!planted)
@@ -350,7 +439,7 @@ function renderAdvice(crop, today, region) {
             : card('yellow', 'تجربهٔ سال‌های گذشته', '<p>دریافت دادهٔ گذشته ناموفق بود. اینترنت را بررسی کنید.</p><button class="farm-expert" data-retry-history>تلاش دوباره</button>');
     }
     const age_ = recent ? `هوا: دریافت ${new Date(recent.at).toLocaleString('fa-IR', { timeZone: 'Asia/Tehran', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}${recent.stale ? ' (نسخهٔ ذخیره‌شده)' : ''}. ` : '';
-    return `${todayCard}${riskCard}${pastCard}
+    return `${todayCard}${riskCard}${pastCard}${replayCard(crop, planted, region)}
     <details class="farm-card"><summary>چقدر می‌شود به این‌ها اعتماد کرد؟</summary>
     <p>${age_}این‌ها برآورد از دادهٔ شبکه‌ای و پیش‌بینی است، نه اندازه‌گیری مزرعهٔ شما، و هنوز با مزرعه‌های منطقه آزمایش نشده است.</p>
     <p>سرمای یک گوشهٔ مزرعه ممکن است بیشتر از عدد اپ باشد. برای کود، سم و بیماری از کارشناس جهاد کشاورزی بپرسید.</p></details>`;
@@ -399,7 +488,7 @@ export function bindFarmer(root, rerender, onExpert) {
     root.querySelector('[data-retry-history]')?.addEventListener('click', () => { state = { key: null }; rerender(); });
     root.querySelectorAll('[data-farm]').forEach((el) => el.addEventListener('change', () => {
         const k = el.dataset.farm;
-        prefs[k] = ['jm', 'jd', 'since'].includes(k) ? Number(el.value) : el.value;
+        prefs[k] = ['jm', 'jd', 'since', 'every', 'each', 'price'].includes(k) ? Number(el.value) : el.value;
         if (k === 'since')
             prefs.sinceOn = tehranToday();
         // A new crop starts at the middle of its recommended planting window.

@@ -1,5 +1,5 @@
-import { KHUZESTAN_BOUNDS, KHUZESTAN_REGIONS, KHUZESTAN_RIVERS, SATELLITE_LAYERS, } from './regions.js?v=27';
-import { buildGibsTileUrl } from './dataEngine.js?v=27';
+import { KHUZESTAN_BOUNDS, KHUZESTAN_REGIONS, KHUZESTAN_RIVERS, SATELLITE_LAYERS, } from './regions.js?v=28';
+import { buildGibsTileUrl } from './dataEngine.js?v=28';
 function lonToTileX(lon, zoom) {
     return Math.floor(((lon + 180) / 360) * Math.pow(2, zoom));
 }

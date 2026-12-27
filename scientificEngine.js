@@ -1,4 +1,4 @@
-import { KHUZESTAN_REGIONS } from './regions.js?v=27';
+import { KHUZESTAN_REGIONS } from './regions.js?v=28';
 export function mean(values) {
     if (values.length === 0)
         return 0;

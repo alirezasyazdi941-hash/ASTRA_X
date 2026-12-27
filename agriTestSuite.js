@@ -16,15 +16,15 @@ import {
   estimateWaterYieldResponse,
   getCropStageInfo,
   runSoilWaterBalanceSimulation,
-} from './fao56Engine.js?v=27';
+} from './fao56Engine.js?v=28';
 import {
   evaluateCropSuitability,
   computePlantingRecommendation,
   buildRainfallScenarios,
-} from './agriEngines.js?v=27';
-import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=27';
-import { gregorianToJalali, findCropById } from './cropKnowledge.js?v=27';
-import { KHUZESTAN_REGIONS } from './regions.js?v=27';
+} from './agriEngines.js?v=28';
+import { routeAndAnswerAgriQuestion } from './agriAgent.js?v=28';
+import { gregorianToJalali, findCropById } from './cropKnowledge.js?v=28';
+import { KHUZESTAN_REGIONS } from './regions.js?v=28';
 
 export function runAllAgriValidationTests() {
   const results = [];

@@ -8,7 +8,7 @@
  * 6. Crop-Specific Risk Alerts Engine (heat, frost, dust, VPD, drought)
  */
 
-import { mean } from './scientificEngine.js?v=27';
+import { mean } from './scientificEngine.js?v=28';
 import {
   computeFao56ET0,
   computeEffectiveRainfallMonthly,
@@ -17,15 +17,15 @@ import {
   getDayOfYear,
   runSoilWaterBalanceSimulation,
   depthMmToVolumeM3,
-} from './fao56Engine.js?v=27';
+} from './fao56Engine.js?v=28';
 import {
   addDaysIso,
   daysBetweenIso,
   formatDualDate,
   formatJalaliFromIso,
   getTehranTodayIso,
-} from './cropKnowledge.js?v=27';
-import { listMissingFarmFields } from './farmProfiles.js?v=27';
+} from './cropKnowledge.js?v=28';
+import { listMissingFarmFields } from './farmProfiles.js?v=28';
 
 /**
  * Helper: determine whether a given month/day falls inside a (possibly year-wrapping) planting window.

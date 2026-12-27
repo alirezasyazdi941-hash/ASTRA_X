@@ -1,9 +1,9 @@
 // Node test runner: `node test.mjs` — runs both built-in suites without a browser or server.
 import { readFileSync } from 'node:fs';
-import { setCropDbSync } from './cropKnowledge.js?v=27';
+import { setCropDbSync } from './cropKnowledge.js?v=28';
 setCropDbSync(JSON.parse(readFileSync(new URL('./cropKnowledgeBase.json', import.meta.url), 'utf8')));
-const { runAllAstraVerificationTests } = await import('./testSuite.js?v=27');
-const { runAllAgriValidationTests } = await import('./agriTestSuite.js?v=27');
+const { runAllAstraVerificationTests } = await import('./testSuite.js?v=28');
+const { runAllAgriValidationTests } = await import('./agriTestSuite.js?v=28');
 const results = [...runAllAstraVerificationTests(), ...runAllAgriValidationTests()];
 for (const r of results) console.log(`${r.passed ? 'PASS' : 'FAIL'}  ${r.name}${r.passed ? '' : '  -> ' + r.detail}`);
 const failed = results.filter((r) => !r.passed).length;

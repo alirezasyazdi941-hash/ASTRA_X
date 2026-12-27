@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import * as xb from 'xrblocks';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { KHUZESTAN_REGIONS } from './regions.js?v=27';
-import { createProceduralEarthTextures } from './EarthTextures.js?v=27';
+import { KHUZESTAN_REGIONS } from './regions.js?v=28';
+import { createProceduralEarthTextures } from './EarthTextures.js?v=28';
 const EARTH_RADIUS = 0.56;
 const _tmpVec = new THREE.Vector3();
 const _tmpLocal = new THREE.Vector3();

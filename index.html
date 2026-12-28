@@ -46,6 +46,9 @@
       window.addEventListener('unhandledrejection', function (e) {
         // Network failures are reported inside the app; optional 3D assets must not raise a red banner.
         if (/Failed to fetch|Load failed|NetworkError/.test(String(e.reason && e.reason.message || e.reason))) return;
+        // Cancelled or timed-out requests are not fatal: keep them in the console only.
+        var n = e.reason && e.reason.name;
+        if (n === 'AbortError' || n === 'TimeoutError') { e.preventDefault(); console.warn('request cancelled', e.reason.stack || e.reason); return; }
         window.__astraShowError('promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
       });
       setTimeout(function () {

@@ -1,0 +1,49 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دانلود فایل‌های پشتیبان</title>
+<style>body{font-family:system-ui;background:#030712;color:#e2e8f0;padding:16px;max-width:560px;margin:auto}button{width:100%;padding:14px;margin:6px 0;font-size:17px;border-radius:12px;border:0;background:#16a34a;color:#fff}button:disabled{opacity:.4}pre{white-space:pre-wrap;direction:ltr;font-size:12px}a{color:#7dd3fc;display:block;padding:4px;direction:ltr}</style>
+<h2>فایل‌های پشتیبان ASTRA-X</h2>
+<button id="go">۱) دانلود داده از اینترنت</button>
+<button id="save" disabled>۲) ذخیرهٔ همه در گوشی</button>
+<pre id="log"></pre><div id="links"></div>
+<script type="module">
+import { forecastUrl, fetchHistory } from './farmer.js';
+import { urls, parseEra5, parsePower } from './outlook.js';
+import { KHUZESTAN_REGIONS } from './regions.js';
+import { openMeteoForecastUrl } from './providers.js';
+const $=id=>document.getElementById(id), log=t=>$('log').textContent+=t+'\n', wait=ms=>new Promise(r=>setTimeout(r,ms));
+const files=new Map();
+async function get(url){
+  for(let i=0;;i++){
+    const r=await fetch(url,{signal:AbortSignal.timeout(120000)});
+    if(r.ok){await wait(800);return r.json()}
+    if(r.status!==429||i>2) throw new Error('HTTP '+r.status);
+    log('محدودیت سرویس؛ ۶۵ ثانیه صبر…');await wait(65000);
+  }
+}
+async function make(name,build){
+  if(files.has(name))return;
+  try{
+    const body={saved_at:new Date().toISOString(),...await build()};
+    const f=new File([JSON.stringify(body)],name,{type:'application/json'});
+    files.set(name,f);
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.textContent=name;$('links').append(a);
+    log('✓ '+name);
+  }catch(e){log('✗ '+name+' — '+e.message)}
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true;$('log').textContent='';
+  const cities=KHUZESTAN_REGIONS.filter(x=>x.type==='city'), xy=r=>[r.lat.toFixed(2),r.lon.toFixed(2)];
+  for(const r of cities) await make(`snapshot-${r.id}.json`,async()=>({lat:r.lat,lon:r.lon,data:await get(openMeteoForecastUrl(r.lat,r.lon))}));
+  for(const r of cities) await make(`snapshot-farm-${r.id}.json`,async()=>({value:(await get(forecastUrl(...xy(r)))).daily}));
+  for(const r of cities.filter(x=>x.id==='dezful'||x.id==='andimeshk')) await make(`snapshot-outlook-${r.id}.json`,async()=>{
+    const [a,b]=xy(r);return{era5:parseEra5(await get(urls.era5(a,b))),seas:await get(urls.seasMonthly(a,b)),daily:await get(urls.seasDaily(a,b)),power:parsePower(await get(urls.power(a,b)))}});
+  for(const r of cities.filter(x=>x.id!=='dezful')) await make(`snapshot-farmhist-${r.id}.json`,async()=>({value:await fetchHistory(...xy(r),get)}));
+  log(`\nتمام: ${files.size} فایل. برای موارد ✗ دوباره دکمهٔ ۱ را بزنید.`);
+  $('go').disabled=false;$('save').disabled=!files.size;
+};
+$('save').onclick=async()=>{
+  const list=[...files.values()];
+  if(navigator.canShare?.({files:list})){try{await navigator.share({files:list})}catch(e){log(e.message)}}
+  else log('مرورگر اشتراک‌گذاری ندارد؛ لینک‌های پایین را یکی‌یکی بزنید.');
+};
+</script></html>

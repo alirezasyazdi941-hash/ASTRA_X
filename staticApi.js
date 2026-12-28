@@ -6,7 +6,7 @@
  */
 import { openMeteoForecastUrl, metNoUrl, metNoToOpenMeteo, trimToNow } from './providers.js?v=30';
 import { KHUZESTAN_REGIONS } from './regions.js?v=30';
-const REQUEST_TIMEOUT_MS = 10_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 const memCache = new Map();
 function parseCoordinate(value, min, max, fallback) {
     const num = Number(value);
@@ -18,7 +18,7 @@ async function fetchWithRetry(url, retries = 1) {
     let lastError;
     for (let attempt = 0; attempt <= retries; attempt++) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        const timer = setTimeout(() => controller.abort(new DOMException('request timed out after ' + REQUEST_TIMEOUT_MS / 1000 + 's', 'TimeoutError')), REQUEST_TIMEOUT_MS);
         try {
             const response = await fetch(url, { signal: controller.signal });
             if (!response.ok)
